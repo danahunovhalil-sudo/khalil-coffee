@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24180f">
+<title>KHALIL COFFEE</title>
+<style>
+:root{--bg:#f7f2eb;--ink:#24180f;--muted:#806f61;--coffee:#6f4328;--cream:#fffaf3;--line:#eadfd2;--gold:#d6a65b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:linear-gradient(135deg,#24180f,#54351f);color:#fff;padding:26px 20px 24px;border-radius:0 0 28px 28px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:12px;letter-spacing:3px;color:#e8c58e}.logo{font-size:30px;font-weight:800;letter-spacing:1px;margin:12px 0 5px}.sub{color:#e8d8c8;font-size:14px}.pill{border:1px solid #94775d;border-radius:20px;padding:8px 12px;font-size:12px}
+main{max-width:760px;margin:auto;padding:18px 15px 110px}.section-title{font-size:21px;margin:22px 2px 13px;font-weight:800}
+.search{width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:white;font-size:15px;outline:none}
+.categories{display:flex;gap:8px;overflow:auto;padding:3px 0 8px}.cat{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:22px;padding:10px 15px;color:var(--ink)}.cat.active{background:var(--ink);color:white;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.item{background:var(--cream);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;min-height:205px}.emoji{height:85px;border-radius:13px;background:linear-gradient(145deg,#ead8c4,#f7eee3);display:grid;place-items:center;font-size:43px}.item h3{font-size:16px;margin:11px 0 5px}.desc{font-size:12px;color:var(--muted);min-height:29px;line-height:1.35}.price-row{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px}.price{font-weight:800}.add{border:0;background:var(--coffee);color:white;border-radius:11px;padding:9px 13px;font-weight:700}
+.panel{background:var(--cream);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px}.muted{color:var(--muted);font-size:13px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0}.field{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:white;font-size:15px;margin:5px 0 10px}.primary{width:100%;border:0;border-radius:13px;background:var(--ink);color:#fff;padding:15px;font-size:15px;font-weight:800;margin-top:10px}.secondary{border:1px solid var(--line);border-radius:11px;background:white;padding:9px 12px;color:var(--ink)}.cart-line{display:grid;grid-template-columns:1fr auto auto;gap:9px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.qty{display:flex;align-items:center;gap:8px}.qty button{border:0;background:#eadfd2;border-radius:8px;width:27px;height:27px;font-size:17px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fffaf3;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 6px calc(10px + env(safe-area-inset-bottom));z-index:5}nav button{border:0;background:none;color:var(--muted);font-size:12px;display:grid;gap:4px;justify-items:center}nav button.active{color:var(--coffee);font-weight:800}nav b{font-size:21px}.hidden{display:none!important}.badge{display:inline-block;background:#f1e3ce;color:#684321;border-radius:20px;padding:5px 9px;font-size:11px;font-weight:700}
+.notice{background:#f1e3ce;border-radius:13px;padding:12px;color:#684321;font-size:13px;line-height:1.4}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.logo{font-size:36px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="brand">SPECIALTY COFFEE • ALMATY</div><div class="pill">☕ С 08:00 до 22:00</div></div>
+ <div class="logo">KHALIL COFFEE</div><div class="sub">Твой кофе. Твой ритм.</div>
+</header>
+<main>
+ <section id="menuPage">
+  <div class="section-title">Меню</div>
+  <input id="search" class="search" placeholder="Найти напиток..." oninput="renderMenu()">
+  <div class="categories" id="categories"></div>
+  <div class="grid" id="products"></div>
+ </section>
+ <section id="cartPage" class="hidden">
+  <div class="section-title">Корзина</div><div class="panel" id="cartContent"></div>
+ </section>
+ <section id="ordersPage" class="hidden">
+  <div class="section-title">Мои заказы</div><div id="ordersContent"></div>
+ </section>
+ <section id="profilePage" class="hidden">
+  <div class="section-title">Бонусная карта</div>
+  <div class="panel">
+   <div class="badge">KHALIL COFFEE CLUB</div>
+   <h2 id="points" style="font-size:36px;margin:12px 0 2px">0 баллов</h2>
+   <div class="muted">Начисляем 5% бонусами от суммы каждого заказа.</div>
+   <div class="notice" style="margin-top:14px">1 бонус = 1 ₸. Используй накопленные баллы при следующем заказе.</div>
+  </div>
+  <div class="section-title">Профиль</div>
+  <div class="panel"><label class="muted">Имя</label><input id="profileName" class="field" placeholder="Как к тебе обращаться"><label class="muted">Телефон</label><input id="profilePhone" class="field" placeholder="+7 7XX XXX XX XX"><button class="primary" onclick="saveProfile()">Сохранить профиль</button></div>
+ </section>
+</main>
+<nav>
+ <button class="active" data-page="menu"><b>☕</b>Меню</button><button data-page="cart"><b>🛒</b>Корзина <span id="cartCount"></span></button><button data-page="orders"><b>🧾</b>Заказы</button><button data-page="profile"><b>🎁</b>Бонусы</button>
+</nav>
+<script>
+let products=[];
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+let cart=get("kc_cart",{}),orders=get("kc_orders",[]),profile=get("kc_profile",{name:"",phone:""}),points=get("kc_points",0),category="Все",page="menu";
+const money=n=>Math.round(n).toLocaleString("ru-RU")+" ₸";
+const emojiFor=name=>({"Эспрессо":"☕","Американо":"☕","Капучино":"🥛","Латте":"☕","Мокачино":"🍫","Зелёный чай":"🍵","Чёрный чай":"🫖","Айс-латте":"🧋"}[name]||"☕");
+const descFor=cat=>cat.includes("Чай")?"Чайный напиток":cat.includes("Холод")?"Освежающий напиток":"Свежеприготовленный напиток KHALIL COFFEE";
+function save(){localStorage.setItem("kc_cart",JSON.stringify(cart));localStorage.setItem("kc_orders",JSON.stringify(orders));localStorage.setItem("kc_profile",JSON.stringify(profile));localStorage.setItem("kc_points",JSON.stringify(points));}
+async function loadProducts(){
+ const box=document.getElementById("products");
+ try{
+  const response=await fetch('/api/products');
+  if(!response.ok) throw new Error('HTTP '+response.status);
+  const rows=await response.json();
+  products=rows.map(r=>({id:Number(r.drink_id),name:r.drink_name,cat:r.category_name==='Холодные напитки'?'Холодные':r.category_name,price:Number(r.price),emoji:emojiFor(r.drink_name),desc:descFor(r.category_name||'')}));
+  renderCats();renderMenu();renderCart();renderOrders();updateCount();
+ }catch(err){
+  box.innerHTML='<div class="panel">Не удалось загрузить меню из облачной базы. Проверь подключение сервера к TiDB Cloud.</div>';
+  console.error(err);
+ }
+}
+function renderCats(){let cats=["Все",...new Set(products.map(p=>p.cat))];document.getElementById("categories").innerHTML=cats.map(c=>`<button class="cat ${c===category?'active':''}" onclick="category='${c}';renderCats();renderMenu()">${c}</button>`).join("")}
+function renderMenu(){let q=document.getElementById("search").value.toLowerCase();let list=products.filter(p=>(category==="Все"||p.cat===category)&&(p.name.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q)));document.getElementById("products").innerHTML=list.map(p=>`<article class="item"><div class="emoji">${p.emoji}</div><h3>${p.name}</h3><div class="desc">${p.desc}</div><div class="price-row"><span class="price">${money(p.price)}</span><button class="add" onclick="add(${p.id})">＋</button></div></article>`).join("")||'<div class="muted">Ничего не найдено</div>'}
+function add(id){cart[id]=(cart[id]||0)+1;save();renderCart();updateCount()}
+function change(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];save();renderCart();updateCount()}
+function total(){return Object.entries(cart).reduce((s,[id,n])=>{let p=products.find(p=>p.id==id);return s+(p?p.price*n:0)},0)}
+function renderCart(){let el=document.getElementById("cartContent");let entries=Object.entries(cart).filter(([id])=>products.some(p=>p.id==id));if(!entries.length){el.innerHTML='<div class="muted">Корзина пока пустая. Самое время выбрать кофе ☕</div>';return}
+let sub=total();el.innerHTML=entries.map(([id,n])=>{let p=products.find(x=>x.id==id);return `<div class="cart-line"><div><b>${p.name}</b><div class="muted">${money(p.price)} × ${n}</div></div><div class="qty"><button onclick="change(${id},-1)">−</button>${n}<button onclick="change(${id},1)">＋</button></div><b>${money(p.price*n)}</b></div>`}).join("")+`<div class="row"><span>Сумма</span><b>${money(sub)}</b></div><div class="row"><label><input type="checkbox" id="student" onchange="renderCart()"> Студенческая скидка 10%</label></div><div class="row"><label><input type="checkbox" id="happy" onchange="renderCart()"> Счастливый час 15%</label></div><div class="row"><label><input type="checkbox" id="useBonus" onchange="renderCart()"> Использовать бонусы (${points})</label></div><div class="row"><label>Чаевые <select id="tip" onchange="renderCart()"><option value="0">0%</option><option value="5">5%</option><option value="10">10%</option></select></label></div><div class="row"><span>К оплате</span><b id="payTotal">${money(calcPay())}</b></div><div class="notice">Скидки не суммируются: применяется большая из выбранных.</div><div style="margin-top:12px"><input id="orderName" class="field" placeholder="Ваше имя" value="${profile.name||''}"><input id="orderPhone" class="field" placeholder="Телефон" value="${profile.phone||''}"><button class="primary" id="checkoutButton" onclick="checkout()">Оформить заказ</button></div>`}
+function calcPay(){let sub=total();let discount=Math.max(document.getElementById("happy")?.checked?0.15:0,document.getElementById("student")?.checked?0.10:0);let after=sub*(1-discount);let use=document.getElementById("useBonus")?.checked?Math.min(points,after):0;let tip=Number(document.getElementById("tip")?.value||0);return Math.max(0,after-use)*(1+tip/100)}
+async function checkout(){
+ let name=document.getElementById("orderName").value.trim(),phone=document.getElementById("orderPhone").value.trim();
+ if(!name||!phone){alert("Укажи имя и телефон для заказа.");return}
+ let entries=Object.entries(cart).filter(([id,n])=>products.some(p=>p.id==id)&&n>0);
+ if(!entries.length){alert("Корзина пуста.");return}
+ let sub=total();
+ let discountPercent=Math.max(document.getElementById("happy").checked?15:0,document.getElementById("student").checked?10:0);
+ let afterDiscount=sub*(1-discountPercent/100);
+ let useBonus=document.getElementById("useBonus").checked?Math.min(points,afterDiscount):0;
+ let tipPercent=Number(document.getElementById("tip").value||0);
+ const button=document.getElementById('checkoutButton');button.disabled=true;button.textContent='Отправляем заказ…';
+ try{
+  const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,phone,items:entries.map(([id,quantity])=>({drink_id:Number(id),quantity:Number(quantity)})),discount_percent:discountPercent,bonus_amount:useBonus,tip_percent:tipPercent})});
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error||'Не удалось сохранить заказ');
+  const pay=Number(data.total);points-=useBonus;let earned=Math.floor(pay*.05);points+=earned;profile={name,phone};
+  let displayId='KC-'+String(data.order_id).padStart(5,'0');
+  orders.unshift({id:displayId,dbId:data.order_id,name,phone,items:entries.map(([pid,n])=>({name:products.find(p=>p.id==pid).name,n})),pay,status:'Принят',earned,date:new Date().toLocaleString('ru-RU')});
+  cart={};save();updateCount();renderCart();renderOrders();alert('Заказ '+displayId+' сохранён в облачной базе! Начислено '+earned+' бонусов.');showPage('orders');
+ }catch(err){alert('Не удалось оформить заказ: '+err.message);button.disabled=false;button.textContent='Оформить заказ';}
+}
+function renderOrders(){let el=document.getElementById("ordersContent");el.innerHTML=orders.length?orders.map(o=>`<div class="panel"><div class="row"><b>${o.id}</b><span class="badge">${o.status}</span></div><div class="muted">${o.date}</div><p>${o.items.map(i=>i.name+" × "+i.n).join(", ")}</p><div class="row"><span>Сумма заказа</span><b>${money(o.pay)}</b></div><div class="muted">Начислено бонусов: ${o.earned}</div></div>`).join(""):'<div class="panel muted">Здесь появятся твои заказы.</div>'}
+function updateCount(){let n=Object.values(cart).reduce((a,b)=>a+b,0);document.getElementById("cartCount").textContent=n?`(${n})`:""}
+function saveProfile(){profile={name:document.getElementById("profileName").value.trim(),phone:document.getElementById("profilePhone").value.trim()};save();alert("Профиль сохранён")}
+function showPage(p){page=p;["menu","cart","orders","profile"].forEach(x=>document.getElementById(x+"Page").classList.toggle("hidden",x!==p));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));if(p==="cart")renderCart();if(p==="orders")renderOrders();if(p==="profile"){document.getElementById("points").textContent=points+" баллов";document.getElementById("profileName").value=profile.name;document.getElementById("profilePhone").value=profile.phone}}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+renderOrders();updateCount();loadProducts();
+</script>
+</body></html>
