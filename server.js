@@ -80,7 +80,7 @@ async function initializeDatabase() {
   const categoryNames = ['Кофе', 'Холодные напитки', 'Чай'];
   for (const categoryName of categoryNames) {
     await pool.query(
-      'INSERT INTO categories (category_name) SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM categories WHERE category_name = $1)',
+      'INSERT INTO categories (category_name) SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM categories WHERE category_name = $1::varchar)',
       [categoryName]
     );
   }
@@ -105,8 +105,8 @@ async function initializeDatabase() {
       INSERT INTO drinks (drink_name, price, category_id)
       SELECT $1, $2, c.category_id
       FROM categories c
-      WHERE c.category_name = $3
-        AND NOT EXISTS (SELECT 1 FROM drinks WHERE drink_name = $1)
+      WHERE c.category_name = $3::varchar
+        AND NOT EXISTS (SELECT 1 FROM drinks WHERE drink_name = $1::varchar)
       LIMIT 1
     `, [drinkName, price, categoryName]);
   }
