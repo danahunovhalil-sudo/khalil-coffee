@@ -17,6 +17,7 @@ app.use('/api/', rateLimit({
   standardHeaders: true,
   legacyHeaders: false
 }));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.use(express.static(path.join(__dirname, 'public')));
 
 if (!process.env.DATABASE_URL) {
@@ -76,7 +77,41 @@ async function initializeDatabase() {
     SELECT 'Administrator'
     WHERE NOT EXISTS (SELECT 1 FROM employees);
   `);
-  console.log('PostgreSQL tables are ready');
+  const categoryNames = ['Кофе', 'Холодные напитки', 'Чай'];
+  for (const categoryName of categoryNames) {
+    await pool.query(
+      'INSERT INTO categories (category_name) SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM categories WHERE category_name = $1)',
+      [categoryName]
+    );
+  }
+
+  const menu = [
+    ['Эспрессо', 900, 'Кофе'],
+    ['Американо', 1100, 'Кофе'],
+    ['Капучино', 1500, 'Кофе'],
+    ['Латте', 1600, 'Кофе'],
+    ['Флэт уайт', 1700, 'Кофе'],
+    ['Мокачино', 1800, 'Кофе'],
+    ['Ванильный раф', 1900, 'Кофе'],
+    ['Айс-латте', 1800, 'Холодные напитки'],
+    ['Бамбл кофе', 2000, 'Холодные напитки'],
+    ['Матча латте', 1900, 'Холодные напитки'],
+    ['Зелёный чай', 900, 'Чай'],
+    ['Чёрный чай', 800, 'Чай']
+  ];
+
+  for (const [drinkName, price, categoryName] of menu) {
+    await pool.query(`
+      INSERT INTO drinks (drink_name, price, category_id)
+      SELECT $1, $2, c.category_id
+      FROM categories c
+      WHERE c.category_name = $3
+        AND NOT EXISTS (SELECT 1 FROM drinks WHERE drink_name = $1)
+      LIMIT 1
+    `, [drinkName, price, categoryName]);
+  }
+
+  console.log('PostgreSQL tables and sample menu are ready');
 }
 
 app.get('/api/health', async (req, res) => {
