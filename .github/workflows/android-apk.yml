@@ -37,10 +37,20 @@ jobs:
           mkdir -p app/src/main/assets
           cp index.html app/src/main/assets/index.html
       - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleDebug --stacktrace 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: KHALIL-COFFEE-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KHALIL-COFFEE-BUILD-LOG
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
