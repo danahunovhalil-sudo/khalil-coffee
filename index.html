@@ -117,4 +117,5 @@ function parseVoiceOrder(v){const s=(v||"").toLowerCase().replace(/ё/g,"е");le
 function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("voiceOutput").textContent="В этом браузере нет распознавания речи. Введи заказ текстом.";return}const r=new SR();r.lang="ru-RU";r.onstart=()=>document.getElementById("voiceOutput").textContent="Слушаю…";r.onerror=e=>document.getElementById("voiceOutput").textContent="Ошибка микрофона: "+e.error;r.onresult=e=>{document.getElementById("voiceInput").value=e.results[0][0].transcript;parseVoiceOrder(document.getElementById("voiceInput").value)};r.start()}
 
 </script>
+<!-- Build trigger: AI barista and voice ordering are included above. -->
 </body></html>
