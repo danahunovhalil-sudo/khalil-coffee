@@ -1,5 +1,11 @@
 # KHALIL COFFEE
 
+🌐 **Рабочий сайт:** https://khalil-coffee-production.up.railway.app/
+
+**Проверка API:** https://khalil-coffee-production.up.railway.app/api/health  
+**Меню из базы:** https://khalil-coffee-production.up.railway.app/api/products
+
+
 Учебный проект кофейни: адаптивный сайт, Node.js API, PostgreSQL и Android WebView-приложение.
 
 ## Функции
