@@ -39,7 +39,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fffaf3;border-top:1px sol
   <div class="section-title">Мои заказы</div><div id="ordersContent"></div>
  </section>
  <section id="aiPage" class="hidden"><div class="section-title">🤖 ИИ-бариста</div><div class="panel"><label>Погода<select id="aiWeather" class="field"><option value="hot">Жарко</option><option value="cold">Холодно</option><option value="rain">Дождь</option><option value="mild">Комфортно</option></select></label><label>Вкус<select id="aiTaste" class="field"><option value="milk">Молочный</option><option value="strong">Крепкий</option><option value="sweet">Сладкий</option><option value="fresh">Освежающий</option><option value="tea">Чай</option></select></label><label>Бюджет<select id="aiBudget" class="field"><option value="900">До 900 ₸</option><option value="1200">До 1 200 ₸</option><option value="2000" selected>До 2 000 ₸</option><option value="999999">Без ограничений</option></select></label><button class="primary" onclick="aiRecommend()">Подобрать</button><div id="aiAnswer" class="notice">Подбор по меню, погоде, времени и вкусу.</div></div></section><section id="voicePage" class="hidden"><div class="section-title">🎙 Заказ голосом</div><div class="panel"><button class="primary" onclick="startVoice()">Начать распознавание</button><input id="voiceInput" class="field" placeholder="Например: два капучино"><button class="primary" onclick="parseVoiceOrder(document.getElementById('voiceInput').value)">Добавить текстовый заказ</button><div id="voiceOutput" class="notice">Ожидаю заказ.</div></div></section><section id="profilePage" class="hidden">
-  <div class="section-title">Бонусная карта</div>
+  <div class="section-title">Аккаунт</div><div class="panel"><div id="authStatus" class="notice">Войдите или зарегистрируйтесь, чтобы сохранять заказы на сервере.</div><input id="authName" class="field" placeholder="Имя (для регистрации)"><input id="authPhone" class="field" placeholder="Телефон"><input id="authPassword" class="field" type="password" placeholder="Пароль, минимум 8 символов"><button class="primary" onclick="authAction('register')">Регистрация</button><button class="secondary" style="width:100%;margin-top:8px" onclick="authAction('login')">Войти</button><button class="secondary hidden" id="logoutButton" style="width:100%;margin-top:8px" onclick="logout()">Выйти</button></div><div class="section-title">Бонусная карта</div>
   <div class="panel">
    <div class="badge">KHALIL COFFEE CLUB</div>
    <h2 id="points" style="font-size:36px;margin:12px 0 2px">0 баллов</h2>
@@ -55,6 +55,9 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fffaf3;border-top:1px sol
 </nav>
 <script>
 let products=[];
+let authToken=localStorage.getItem('kc_token')||'';
+let authUser=null;
+const authHeaders=()=>authToken?{Authorization:'Bearer '+authToken}:{};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 let cart=get("kc_cart",{}),orders=get("kc_orders",[]),profile=get("kc_profile",{name:"",phone:""}),points=get("kc_points",0),category="Все",page="menu";
 const money=n=>Math.round(n).toLocaleString("ru-RU")+" ₸";
@@ -84,6 +87,7 @@ let sub=total();el.innerHTML=entries.map(([id,n])=>{let p=products.find(x=>x.id=
 function updatePay(){const el=document.getElementById("payTotal");if(el)el.textContent=money(calcPay())}
 function calcPay(){let sub=total();let discount=Math.max(document.getElementById("happy")?.checked?0.15:0,document.getElementById("student")?.checked?0.10:0);let after=sub*(1-discount);let use=document.getElementById("useBonus")?.checked?Math.min(points,after):0;let tip=Number(document.getElementById("tip")?.value||0);return Math.max(0,after-use)*(1+tip/100)}
 async function checkout(){
+ if(!authToken){alert('Сначала войдите или зарегистрируйтесь в разделе «Бонусы».');showPage('profile');return}
  let name=document.getElementById("orderName").value.trim(),phone=document.getElementById("orderPhone").value.trim();
  if(!name||!phone){alert("Укажи имя и телефон для заказа.");return}
  let entries=Object.entries(cart).filter(([id,n])=>products.some(p=>p.id==id)&&n>0);
@@ -95,7 +99,7 @@ async function checkout(){
  let tipPercent=Number(document.getElementById("tip").value||0);
  const button=document.getElementById('checkoutButton');button.disabled=true;button.textContent='Отправляем заказ…';
  try{
-  const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,phone,items:entries.map(([id,quantity])=>({drink_id:Number(id),quantity:Number(quantity)})),discount_percent:discountPercent,bonus_amount:useBonus,tip_percent:tipPercent})});
+  const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({name,phone,items:entries.map(([id,quantity])=>({drink_id:Number(id),quantity:Number(quantity)})),discount_percent:discountPercent,bonus_amount:useBonus,tip_percent:tipPercent})});
   const data=await response.json();
   if(!response.ok) throw new Error(data.error||'Не удалось сохранить заказ');
   const pay=Number(data.total);points-=useBonus;let earned=Math.floor(pay*.05);points+=earned;profile={name,phone};
@@ -104,12 +108,25 @@ async function checkout(){
   cart={};save();updateCount();renderCart();renderOrders();alert('Заказ '+displayId+' сохранён в облачной базе! Начислено '+earned+' бонусов.');showPage('orders');
  }catch(err){alert('Не удалось оформить заказ: '+err.message);button.disabled=false;button.textContent='Оформить заказ';}
 }
-function renderOrders(){let el=document.getElementById("ordersContent");el.innerHTML=orders.length?orders.map(o=>`<div class="panel"><div class="row"><b>${o.id}</b><span class="badge">${o.status}</span></div><div class="muted">${o.date}</div><p>${o.items.map(i=>i.name+" × "+i.n).join(", ")}</p><div class="row"><span>Сумма заказа</span><b>${money(o.pay)}</b></div><div class="muted">Начислено бонусов: ${o.earned}</div></div>`).join(""):'<div class="panel muted">Здесь появятся твои заказы.</div>'}
+async function renderOrders(){if(!authToken){document.getElementById('ordersContent').innerHTML='<div class="panel muted">Войдите, чтобы увидеть свои заказы.</div>';return}try{const rr=await fetch('/api/orders',{headers:authHeaders()});if(rr.ok){const data=await rr.json();orders=data.map(o=>({id:'KC-'+String(o.order_id).padStart(5,'0'),date:new Date(o.order_datetime).toLocaleString('ru-RU'),status:o.order_status,pay:Number(o.total),items:[]}));}}catch(e){}let el=document.getElementById("ordersContent");el.innerHTML=orders.length?orders.map(o=>`<div class="panel"><div class="row"><b>${o.id}</b><span class="badge">${o.status}</span></div><div class="muted">${o.date}</div><p>${o.items.map(i=>i.name+" × "+i.n).join(", ")}</p><div class="row"><span>Сумма заказа</span><b>${money(o.pay)}</b></div><div class="muted">Начислено бонусов: ${o.earned}</div></div>`).join(""):'<div class="panel muted">Здесь появятся твои заказы.</div>'}
 function updateCount(){let n=Object.values(cart).reduce((a,b)=>a+b,0);document.getElementById("cartCount").textContent=n?`(${n})`:""}
 function saveProfile(){profile={name:document.getElementById("profileName").value.trim(),phone:document.getElementById("profilePhone").value.trim()};save();alert("Профиль сохранён")}
 function showPage(p){page=p;["menu","cart","orders","profile","ai","voice"].forEach(x=>document.getElementById(x+"Page").classList.toggle("hidden",x!==p));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));if(p==="cart")renderCart();if(p==="orders")renderOrders();if(p==="profile"){document.getElementById("points").textContent=points+" баллов";document.getElementById("profileName").value=profile.name;document.getElementById("profilePhone").value=profile.phone}}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
-renderOrders();updateCount();loadProducts();
+restoreAuth().then(()=>renderOrders());renderOrders();updateCount();loadProducts();
+
+async function authAction(mode){
+ const name=document.getElementById('authName').value.trim(), phone=document.getElementById('authPhone').value.trim(), password=document.getElementById('authPassword').value;
+ try{
+  const response=await fetch('/api/auth/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,phone,password})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка авторизации');
+  authToken=data.token;authUser=data.user;localStorage.setItem('kc_token',authToken);profile={name:authUser.full_name,phone:authUser.phone};save();
+  document.getElementById('authStatus').textContent='Вы вошли: '+authUser.full_name+' ('+authUser.phone+'). Данные хранятся на сервере.';
+  document.getElementById('logoutButton').classList.remove('hidden');renderOrders();
+ }catch(e){alert(e.message)}
+}
+async function logout(){try{await fetch('/api/auth/logout',{method:'POST',headers:authHeaders()})}catch(e){}authToken='';authUser=null;localStorage.removeItem('kc_token');document.getElementById('authStatus').textContent='Вы вышли из аккаунта.';document.getElementById('logoutButton').classList.add('hidden');renderOrders()}
+async function restoreAuth(){if(!authToken)return;try{const response=await fetch('/api/auth/me',{headers:authHeaders()});if(!response.ok)throw new Error();const data=await response.json();authUser=data.user;profile={name:authUser.full_name,phone:authUser.phone};document.getElementById('authStatus').textContent='Вы вошли: '+authUser.full_name+' ('+authUser.phone+').';document.getElementById('logoutButton').classList.remove('hidden')}catch(e){authToken='';localStorage.removeItem('kc_token')}}
 
 let kcStamps=Number(get("kc_stamps",0)),kcFree=Number(get("kc_free",0));
 function aiRecommend(){const w=document.getElementById("aiWeather").value,t=document.getElementById("aiTaste").value,b=Number(document.getElementById("aiBudget").value),hr=new Date().getHours();const ranked=products.map(p=>{let n=p.name.toLowerCase(),c=(p.cat||"").toLowerCase(),s=p.price<=b?3:-5,r=[];if(t==="milk"&&/капучино|латте|раф|мокачино|флэт/.test(n)){s+=6;r.push("мягкий молочный вкус")}if(t==="strong"&&/эспрессо|американо|флэт/.test(n)){s+=6;r.push("крепкий кофе")}if(t==="sweet"&&/раф|мокачино|ванил/.test(n)){s+=6;r.push("сладкий вкус")}if(t==="fresh"&&(/айс|бамбл/.test(n)||c.includes("холод"))){s+=7;r.push("освежающий напиток")}if(t==="tea"&&c.includes("чай")){s+=8;r.push("чайная основа")}if(w==="hot"&&(/айс|бамбл/.test(n)||c.includes("холод"))){s+=5;r.push("подходит для жары")}if(w==="cold"&&/капучино|латте|раф|чай/.test(n)){s+=4;r.push("согревает")}if(hr<11&&/эспрессо|американо|капучино/.test(n)){s+=2;r.push("хорош утром")}if(hr>=17&&/чай|раф|латте/.test(n)){s+=2;r.push("подходит вечером")}return {p:p,s:s,r:r}}).sort((a,b)=>b.s-a.s);if(!ranked.length){document.getElementById("aiAnswer").textContent="Меню ещё загружается.";return}const x=ranked[0];document.getElementById("aiAnswer").innerHTML="<b>Рекомендую: "+x.p.name+"</b><br>"+money(x.p.price)+"<br>"+(x.r.join(", ")||"Лучшее совпадение по выбранным параметрам")+'<br><button class="secondary" onclick="add('+x.p.id+');showPage(\'cart\')">Добавить в корзину</button>'}
